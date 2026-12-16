@@ -25,7 +25,7 @@ AI-Powered Material Intelligence platform — hackathon build.
 
 | Component | Status | Note |
 |-----------|--------|------|
-| Authentication | Working (demo) | File-based sessions. Replace with Supabase Auth when keys available. |
+| Authentication | Working (demo) | Signed session cookies and local JSON user storage. Use a persistent database for production deployments. |
 | Database | Working (demo) | JSON file persistence in `/data`. Schema ready for Supabase Postgres. |
 | Multimodal AI | Server-side Gemini | Live path uses Gemini when `GEMINI_API_KEY` is set. Without the key, the UI reports that AI analysis is not configured. |
 | Network registry | Local Telangana data | Network search uses checked-in records, with official source links where available. No Google Maps key is required. |
@@ -46,10 +46,12 @@ Create `.env.local`:
 
 ```
 GEMINI_API_KEY=
+SESSION_SECRET=
 ```
 
 Without `GEMINI_API_KEY`, analysis returns a clear configuration error and does not invent AI results.
 After adding the key, restart `npm run dev`; `.env.local.example` is only a template and is never loaded by Next.js.
+Set `SESSION_SECRET` to a random value of at least 32 characters in production. Local development uses a development-only default.
 
 ## Demo script (3 min)
 
