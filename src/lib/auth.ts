@@ -2,6 +2,7 @@ import { promises as fs } from "fs";
 import path from "path";
 import { cookies } from "next/headers";
 import { createHmac, randomBytes, scrypt, timingSafeEqual } from "crypto";
+import { createClient } from "@supabase/supabase-js";
 import { v4 as uuidv4 } from "uuid";
 
 const DATA_DIR = path.join(process.cwd(), "data");
@@ -61,6 +62,53 @@ function getSessionSecret(): string {
     throw new Error("Set SESSION_SECRET to at least 32 characters in production.");
   }
   return SESSION_SECRET;
+}
+
+export function getAuthConfigurationError(): string | null {
+  if (process.env.NODE_ENV !== "production") return null;
+
+  const missing = [
+    !SESSION_SECRET || SESSION_SECRET.length < 32 ? "SESSION_SECRET (at least 32 characters)" : null,
+    !process.env.SUPABASE_URL ? "SUPABASE_URL" : null,
+    !process.env.SUPABASE_SERVICE_ROLE_KEY ? "SUPABASE_SERVICE_ROLE_KEY" : null,
+  ].filter((value): value is string => value !== null);
+
+  return missing.length
+    ? `Authentication is unavailable. Configure ${missing.join(", ")} in the deployment environment.`
+    : null;
+}
+
+function getAuthDatabase() {
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supabaseUrl && !serviceRoleKey && process.env.NODE_ENV !== "production") return null;
+  if (!supabaseUrl || !serviceRoleKey) {
+    throw new Error("Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to use persistent authentication.");
+  }
+
+  return createClient(supabaseUrl, serviceRoleKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+}
+
+function userFromDatabase(value: unknown): User {
+  if (
+    !isRecord(value) ||
+    typeof value.user_id !== "string" ||
+    typeof value.email !== "string" ||
+    typeof value.name !== "string" ||
+    typeof value.password_hash !== "string" ||
+    typeof value.created_at !== "string"
+  ) {
+    throw new Error("Stored user data has an invalid format.");
+  }
+  return {
+    id: value.user_id,
+    email: value.email,
+    name: value.name,
+    passwordHash: value.password_hash,
+    createdAt: value.created_at,
+  };
 }
 
 async function readUsers(): Promise<User[]> {
@@ -133,6 +181,36 @@ async function verifyPassword(
 export async function signUp(email: string, password: string, name: string) {
   const normalizedEmail = email.trim().toLowerCase();
   const normalizedName = name.trim();
+  const database = getAuthDatabase();
+
+  if (database) {
+    const { data: existingUser, error: lookupError } = await database
+      .from("nextmatter_users")
+      .select("user_id")
+      .eq("email", normalizedEmail)
+      .maybeSingle();
+    if (lookupError) throw lookupError;
+    if (existingUser) return { error: "Email already registered" };
+
+    const user: User = {
+      id: uuidv4(),
+      email: normalizedEmail,
+      name: normalizedName,
+      passwordHash: await hashPassword(password),
+      createdAt: new Date().toISOString(),
+    };
+    const { error } = await database.from("nextmatter_users").insert({
+      user_id: user.id,
+      email: user.email,
+      name: user.name,
+      password_hash: user.passwordHash,
+      created_at: user.createdAt,
+    });
+    if (error?.code === "23505") return { error: "Email already registered" };
+    if (error) throw error;
+    return { user: { userId: user.id, email: user.email, name: user.name } };
+  }
+
   const users = await readUsers();
   if (users.some((user) => user.email.toLowerCase() === normalizedEmail)) {
     return { error: "Email already registered" };
@@ -151,8 +229,22 @@ export async function signUp(email: string, password: string, name: string) {
 }
 
 export async function signIn(email: string, password: string) {
-  const users = await readUsers();
-  const user = users.find((candidate) => candidate.email.toLowerCase() === email.trim().toLowerCase());
+  const database = getAuthDatabase();
+  let user: User | undefined;
+
+  if (database) {
+    const { data, error } = await database
+      .from("nextmatter_users")
+      .select("user_id, email, name, password_hash, created_at")
+      .eq("email", email.trim().toLowerCase())
+      .maybeSingle();
+    if (error) throw error;
+    if (data) user = userFromDatabase(data);
+  } else {
+    const users = await readUsers();
+    user = users.find((candidate) => candidate.email.toLowerCase() === email.trim().toLowerCase());
+  }
+
   if (!user) return { error: "Invalid email or password" };
 
   const verification = await verifyPassword(password, user.passwordHash);
@@ -160,7 +252,20 @@ export async function signIn(email: string, password: string) {
 
   if (verification.upgradedHash) {
     user.passwordHash = verification.upgradedHash;
-    await writeUsers(users);
+    if (database) {
+      const { error } = await database
+        .from("nextmatter_users")
+        .update({ password_hash: verification.upgradedHash })
+        .eq("user_id", user.id);
+      if (error) throw error;
+    } else {
+      const users = await readUsers();
+      const storedUser = users.find((candidate) => candidate.id === user?.id);
+      if (storedUser) {
+        storedUser.passwordHash = verification.upgradedHash;
+        await writeUsers(users);
+      }
+    }
   }
 
   return { user: { userId: user.id, email: user.email, name: user.name } };

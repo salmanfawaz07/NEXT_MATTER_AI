@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { signIn, signUp, setSession, clearSession, getSession } from "@/lib/auth";
+import { signIn, signUp, setSession, clearSession, getSession, getAuthConfigurationError } from "@/lib/auth";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -33,6 +33,8 @@ export async function POST(req: NextRequest) {
       if (password.length < 8 || password.length > 128) {
         return NextResponse.json({ error: "Password must be between 8 and 128 characters" }, { status: 400 });
       }
+      const configurationError = getAuthConfigurationError();
+      if (configurationError) return NextResponse.json({ error: configurationError }, { status: 503 });
       const result = await signUp(email, password, name);
       if ("error" in result) return NextResponse.json({ error: result.error }, { status: 409 });
       await setSession(result.user);
@@ -45,6 +47,8 @@ export async function POST(req: NextRequest) {
       if (email.length > 254 || password.length > 128) {
         return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
       }
+      const configurationError = getAuthConfigurationError();
+      if (configurationError) return NextResponse.json({ error: configurationError }, { status: 503 });
       const result = await signIn(email, password);
       if ("error" in result) return NextResponse.json({ error: result.error }, { status: 401 });
       await setSession(result.user);
