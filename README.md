@@ -39,6 +39,7 @@ npm run dev
 ```
 
 Open http://localhost:3000
+From another device on the same network, open the `Network` URL printed by `npm run dev`. The development server allows the current network hostname `17.17.12.137`; update `allowedDevOrigins` in `next.config.ts` if that address changes. Use this only on a trusted network, not as a public deployment.
 
 ## Environment variables (optional)
 
