@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
-import { Menu, X, Plus } from "lucide-react";
+import { LogOut, Menu, X, Plus } from "lucide-react";
 
 /* PPT theme accent from final slide */
 const ACCENT = "#8C98CA";
@@ -131,7 +131,10 @@ export function PublicNavbar() {
 
 export function AppNavbar() {
   const pathname = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState("");
 
   const links = [
     { href: "/dashboard", label: "Dashboard" },
@@ -141,6 +144,26 @@ export function AppNavbar() {
     { href: "/network", label: "Network" },
     { href: "/impact", label: "Impact" },
   ];
+
+  async function handleSignOut() {
+    setSigningOut(true);
+    setSignOutError("");
+    try {
+      const response = await fetch("/api/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "signout" }),
+      });
+      if (!response.ok) throw new Error("Sign-out request failed");
+      setOpen(false);
+      router.replace("/auth");
+      router.refresh();
+    } catch {
+      setSignOutError("Could not sign out. Please try again.");
+    } finally {
+      setSigningOut(false);
+    }
+  }
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/[0.07]">
@@ -204,6 +227,19 @@ export function AppNavbar() {
             <span className="hidden sm:inline">Discover Material</span>
           </Link>
 
+          <div className="flex items-center gap-2">
+            {signOutError && <p role="alert" className="hidden text-xs text-red-300 sm:block">{signOutError}</p>}
+            <button
+              type="button"
+              onClick={handleSignOut}
+              disabled={signingOut}
+              className="hidden items-center gap-2 rounded-full border border-white/10 px-3.5 py-1.5 text-[0.7rem] text-white/55 transition hover:border-white/20 hover:text-white disabled:opacity-50 sm:inline-flex"
+            >
+              <LogOut size={14} />
+              {signingOut ? "Signing out..." : "Sign out"}
+            </button>
+          </div>
+
           <button
             className="lg:hidden p-1.5 text-white/70"
             onClick={() => setOpen(!open)}
@@ -237,6 +273,16 @@ export function AppNavbar() {
                 {l.label}
               </Link>
             ))}
+            <button
+              type="button"
+              onClick={handleSignOut}
+              disabled={signingOut}
+              className="flex items-center gap-2 py-2.5 text-left text-[0.75rem] tracking-[0.12em] uppercase text-white/45 hover:text-white disabled:opacity-50"
+            >
+              <LogOut size={15} />
+              {signingOut ? "Signing out..." : "Sign out"}
+            </button>
+            {signOutError && <p role="alert" className="text-xs text-red-300">{signOutError}</p>}
           </div>
         </div>
       )}
