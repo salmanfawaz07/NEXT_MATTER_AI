@@ -1,4 +1,4 @@
-# NEXTMATTER
+# NEXT_MATTER_AI
 
 **Every Material Has a Next.**
 
