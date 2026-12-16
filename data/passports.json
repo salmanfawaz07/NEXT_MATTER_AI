@@ -1,0 +1,19 @@
+[
+  {
+    "id": "fd06cca5-4b76-4101-81da-1615d6d52044",
+    "materialId": "147a21a9-582d-4b02-b200-40dce3df0c74",
+    "passportId": "NM-IND-619841",
+    "timeline": [
+      {
+        "status": "AVAILABLE",
+        "timestamp": "2026-12-16T05:15:24.880Z",
+        "note": "Material discovered"
+      },
+      {
+        "status": "ANALYZED",
+        "timestamp": "2026-12-16T05:15:24.880Z",
+        "note": "AI material intelligence completed"
+      }
+    ]
+  }
+]

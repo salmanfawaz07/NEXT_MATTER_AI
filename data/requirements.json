@@ -1,0 +1,7 @@
+[
+  {"id":"req-001","organizationId":"org-tworks","materialType":"WOOD","quantityMin":1,"quantityMax":500,"condition":"Reusable","purpose":"Prototyping and fabrication","active":true},
+  {"id":"req-002","organizationId":"org-tworks","materialType":"METAL","quantityMin":1,"quantityMax":500,"condition":"Reusable","purpose":"Metal fabrication and prototyping","active":true},
+  {"id":"req-003","organizationId":"org-banyan","materialType":"PLASTIC","quantityMin":1,"quantityMax":10000,"condition":"Reusable","purpose":"Plastic recycling","active":true},
+  {"id":"req-004","organizationId":"org-syjecotech","materialType":"PLASTIC","quantityMin":1,"quantityMax":10000,"condition":"Reusable","purpose":"Plastic collection and aggregation","active":true},
+  {"id":"req-005","organizationId":"org-ssrec","materialType":"CONCRETE","quantityMin":1,"quantityMax":10000,"condition":"Reusable","purpose":"Construction waste processing","active":true}
+]

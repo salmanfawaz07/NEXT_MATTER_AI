@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+:root {
+  --background: #0B0F1A;
+  --background-elevated: #111827;
+  --background-card: #0F172A;
+  --foreground: #FFFFFF;
+  --foreground-secondary: #94A3B8;
+  --foreground-muted: #64748B;
+  --accent: #80980A;
+  --accent-hover: #9AB30C;
+  --border: rgba(148, 163, 184, 0.12);
+  --border-strong: rgba(148, 163, 184, 0.25);
+  --success: #22C55E;
+  --warning: #EAB308;
+  --danger: #EF4444;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-background-elevated: var(--background-elevated);
+  --color-background-card: var(--background-card);
+  --color-foreground: var(--foreground);
+  --color-foreground-secondary: var(--foreground-secondary);
+  --color-foreground-muted: var(--foreground-muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --font-serif: var(--font-playfair);
+  --font-sans: var(--font-inter);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.font-display { font-family: var(--font-serif), Georgia, serif; }
+.card-float {
+  background: var(--background-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.25);
+}
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--foreground-muted); border-radius: 3px; }
+::selection { background: rgba(128,152,10,0.35); color: white; }
