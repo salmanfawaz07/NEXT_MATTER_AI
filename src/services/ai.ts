@@ -24,17 +24,17 @@ const IntelligenceSchema = z.object({
 });
 
 export async function analyzeMaterial(imageBase64: string, description?: string, mimeType = "image/jpeg"): Promise<MaterialIntelligence> {
-  const apiKey = process.env.OPENROUTER_API_KEY?.trim();
+  const apiKey = process.env.GROQ_API_KEY?.trim();
   if (!apiKey) throw new Error("AI_NOT_CONFIGURED");
   try {
-    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "nvidia/nemotron-3.5-super-vl:free",
+        model: "qwen/qwen3.8-27b",
         messages: [{
           role: "user",
           content: [
@@ -53,7 +53,7 @@ export async function analyzeMaterial(imageBase64: string, description?: string,
       }),
     });
 
-    if (!response.ok) throw new Error(`OPENROUTER_API_ERROR:${response.status}`);
+    if (!response.ok) throw new Error(`GROQ_API_ERROR:${response.status}`);
 
     const data: unknown = await response.json();
     if (
@@ -62,7 +62,7 @@ export async function analyzeMaterial(imageBase64: string, description?: string,
       !("choices" in data) ||
       !Array.isArray(data.choices)
     ) {
-      throw new Error("OpenRouter returned an invalid response.");
+      throw new Error("Groq returned an invalid response.");
     }
 
     const choice: unknown = data.choices[0];
@@ -75,7 +75,7 @@ export async function analyzeMaterial(imageBase64: string, description?: string,
       !("content" in choice.message) ||
       typeof choice.message.content !== "string"
     ) {
-      throw new Error("OpenRouter returned no material analysis.");
+      throw new Error("Groq returned no material analysis.");
     }
 
     const parsed = IntelligenceSchema.parse(JSON.parse(choice.message.content));
@@ -90,7 +90,7 @@ export async function analyzeMaterial(imageBase64: string, description?: string,
       quantity: Number.parseFloat(parsed.estimatedQuantity) || 0,
     };
   } catch (err) {
-    console.error("OpenRouter analysis failed:", err);
+    console.error("Groq analysis failed:", err);
     throw err;
   }
 }

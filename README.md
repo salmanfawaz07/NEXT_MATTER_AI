@@ -27,7 +27,7 @@ AI-Powered Material Intelligence platform — hackathon build.
 |-----------|--------|------|
 | Authentication | Working | Signed session cookies; local JSON user storage in development and Supabase Postgres in production. |
 | Database | Working (demo) | JSON file persistence in `/data`. Schema ready for Supabase Postgres. |
-| Multimodal AI | Server-side OpenRouter | Live path uses OpenRouter vision when `OPENROUTER_API_KEY` is set. Without the key, the API reports that AI analysis is not configured. |
+| Multimodal AI | Server-side GroqCloud | Live path uses GroqCloud vision when `GROQ_API_KEY` is set. Without the key, the API reports that AI analysis is not configured. |
 | Network registry | Local Telangana data | Network search uses checked-in records, with official source links where available. No Google Maps key is required. |
 | Image storage | Demo | Data URLs stored. Production should use Supabase Storage. |
 
@@ -46,15 +46,15 @@ From another device on the same network, open the `Network` URL printed by `npm 
 Create `.env.local`:
 
 ```
-OPENROUTER_API_KEY=
+GROQ_API_KEY=
 SESSION_SECRET= # At least 32 random characters
 SUPABASE_URL=
 SUPABASE_SERVICE_ROLE_KEY=
 ```
 
-Without `OPENROUTER_API_KEY`, material analysis returns a clear configuration error and does not invent AI results. Create an OpenRouter API key, set `OPENROUTER_API_KEY` in `.env.local` for local development and in the deployment environment for production. Image analysis uses OpenRouter's free `nvidia/nemotron-3.5-super-vl:free` vision model; free-tier availability and rate limits are controlled by OpenRouter.
+Without `GROQ_API_KEY`, material analysis returns a clear configuration error and does not invent AI results. Create a GroqCloud API key, set `GROQ_API_KEY` in `.env.local` for local development and in the deployment environment for production. Image analysis uses Groq's vision-capable `qwen/qwen3.8-27b` model. Groq's Free plan has usage limits; requests may need to wait for those limits to reset.
 For local development, authentication uses `data/users.json` and a development-only session secret. Production requires a Supabase project: run [`supabase/schema.sql`](./supabase/schema.sql), then set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and a random `SESSION_SECRET` of at least 32 characters in the Vercel project settings. Keep the service-role key server-only; never expose it with a `NEXT_PUBLIC_` prefix.
-After adding `OPENROUTER_API_KEY`, restart `npm run dev`; `.env.local.example` is only a template and is never loaded by Next.js. Keep the key server-only and do not add a `NEXT_PUBLIC_` prefix.
+After adding `GROQ_API_KEY`, restart `npm run dev`; `.env.local.example` is only a template and is never loaded by Next.js. Keep the key server-only and do not add a `NEXT_PUBLIC_` prefix.
 
 ## Demo script (3 min)
 
