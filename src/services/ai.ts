@@ -24,28 +24,75 @@ const IntelligenceSchema = z.object({
 });
 
 export async function analyzeMaterial(imageBase64: string, description?: string, mimeType = "image/jpeg"): Promise<MaterialIntelligence> {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey?.trim()) throw new Error("AI_NOT_CONFIGURED");
+  const apiKey = process.env.OPENAI_API_KEY?.trim();
+  if (!apiKey) throw new Error("AI_NOT_CONFIGURED");
   try {
-      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=${apiKey}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [
-            { text: `You are NEXTMATTER Material Intelligence. Infer only what is visible or stated. Use Unknown or Estimated when uncertain. Return ONLY JSON with this exact shape: {"materialName":"string","materialCategory":"string","materialType":"string","condition":"Excellent|Good|Fair|Poor|Unknown","estimatedQuantity":"string","confidence":0,"characteristics":["string"],"reusePotential":"string","suggestedSecondLives":["string"],"safetyNotes":["string"],"suggestedRecipients":["string"],"reasoning":"string"}. User description: ${description || "None provided"}` },
-            { inline_data: { mime_type: mimeType, data: imageBase64 } },
-          ] }],
-          generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
-        }),
-      });
-      if (response.ok) {
-        const data = await response.json();
-        const content = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        const parsed = IntelligenceSchema.parse(JSON.parse(content));
-        return { ...parsed, materialType: parsed.materialType.toUpperCase(), objectType: parsed.materialName || parsed.objectType, condition: parsed.condition.toUpperCase() as MaterialIntelligence["condition"], potentialUses: parsed.suggestedSecondLives, observations: parsed.reasoning, visibleDamage: parsed.safetyNotes.join("; ") || "Unknown", quantity: Number.parseFloat(parsed.estimatedQuantity) || 0 };
-      }
-      throw new Error(`GEMINI_API_ERROR:${response.status}`);
-  } catch (err) { console.error("Gemini analysis failed:", err); throw err; }
+    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "gpt-4o-mini",
+        messages: [{
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: `You are NEXTMATTER Material Intelligence. Infer only what is visible or stated. Use Unknown or Estimated when uncertain. Return ONLY JSON with this exact shape: {"materialName":"string","materialCategory":"string","materialType":"string","condition":"Excellent|Good|Fair|Poor|Unknown","estimatedQuantity":"string","confidence":0,"characteristics":["string"],"reusePotential":"string","suggestedSecondLives":["string"],"safetyNotes":["string"],"suggestedRecipients":["string"],"reasoning":"string"}. User description: ${description || "None provided"}`,
+            },
+            {
+              type: "image_url",
+              image_url: { url: `data:${mimeType};base64,${imageBase64}` },
+            },
+          ],
+        }],
+        response_format: { type: "json_object" },
+        temperature: 0.2,
+      }),
+    });
+
+    if (!response.ok) throw new Error(`OPENAI_API_ERROR:${response.status}`);
+
+    const data: unknown = await response.json();
+    if (
+      typeof data !== "object" ||
+      data === null ||
+      !("choices" in data) ||
+      !Array.isArray(data.choices)
+    ) {
+      throw new Error("OpenAI returned an invalid response.");
+    }
+
+    const choice: unknown = data.choices[0];
+    if (
+      typeof choice !== "object" ||
+      choice === null ||
+      !("message" in choice) ||
+      typeof choice.message !== "object" ||
+      choice.message === null ||
+      !("content" in choice.message) ||
+      typeof choice.message.content !== "string"
+    ) {
+      throw new Error("OpenAI returned no material analysis.");
+    }
+
+    const parsed = IntelligenceSchema.parse(JSON.parse(choice.message.content));
+    return {
+      ...parsed,
+      materialType: parsed.materialType.toUpperCase(),
+      objectType: parsed.materialName || parsed.objectType,
+      condition: parsed.condition.toUpperCase() as MaterialIntelligence["condition"],
+      potentialUses: parsed.suggestedSecondLives,
+      observations: parsed.reasoning,
+      visibleDamage: parsed.safetyNotes.join("; ") || "Unknown",
+      quantity: Number.parseFloat(parsed.estimatedQuantity) || 0,
+    };
+  } catch (err) {
+    console.error("OpenAI analysis failed:", err);
+    throw err;
+  }
 }
 
 function simulateIntelligence(description?: string): MaterialIntelligence {

@@ -38,13 +38,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ material, intelligence, nextLifeSuggestions, passportId });
   } catch (err) {
     console.error("Analyze error:", err);
-    if (err instanceof Error && err.message === "AI_NOT_CONFIGURED") return NextResponse.json({ error: "AI analysis is not configured. Add GEMINI_API_KEY to .env.local, then restart the dev server." }, { status: 503 });
-    if (err instanceof Error && err.message.startsWith("GEMINI_API_ERROR:")) {
+    if (err instanceof Error && err.message === "AI_NOT_CONFIGURED") return NextResponse.json({ error: "AI analysis is not configured. Add OPENAI_API_KEY to .env.local or your deployment environment." }, { status: 503 });
+    if (err instanceof Error && err.message.startsWith("OPENAI_API_ERROR:")) {
       const status = Number(err.message.split(":")[1]);
-      if (status === 400 || status === 401 || status === 403) return NextResponse.json({ error: "Gemini rejected the API key. Use a valid Google AI Studio key beginning with AIza, enable the Gemini API, then restart the dev server." }, { status: 502 });
-      if (status === 404) return NextResponse.json({ error: "The configured Gemini model is unavailable for this account. Update the Gemini model configuration and try again." }, { status: 502 });
-      if (status === 429) return NextResponse.json({ error: "Gemini rate limit reached. Wait a moment and try again." }, { status: 429 });
-      return NextResponse.json({ error: "Gemini is temporarily unavailable. Try again shortly." }, { status: 502 });
+      if (status === 400) return NextResponse.json({ error: "OpenAI could not process this image. Upload a JPEG, PNG, GIF, or WebP image and try again." }, { status: 400 });
+      if (status === 401 || status === 403) return NextResponse.json({ error: "OpenAI rejected the API key or account access. Check OPENAI_API_KEY and your OpenAI account." }, { status: 502 });
+      if (status === 404) return NextResponse.json({ error: "The OpenAI vision model is unavailable. Check that your account can access gpt-4o-mini." }, { status: 502 });
+      if (status === 429) return NextResponse.json({ error: "OpenAI rate limit or usage limit reached. Check your API usage and try again." }, { status: 429 });
+      return NextResponse.json({ error: "OpenAI is temporarily unavailable. Try again shortly." }, { status: 502 });
     }
     return NextResponse.json({ error: "Analysis failed. Please try again." }, { status: 500 });
   }

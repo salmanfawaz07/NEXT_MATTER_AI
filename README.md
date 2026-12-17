@@ -27,7 +27,7 @@ AI-Powered Material Intelligence platform — hackathon build.
 |-----------|--------|------|
 | Authentication | Working | Signed session cookies; local JSON user storage in development and Supabase Postgres in production. |
 | Database | Working (demo) | JSON file persistence in `/data`. Schema ready for Supabase Postgres. |
-| Multimodal AI | Server-side Gemini | Live path uses Gemini when `GEMINI_API_KEY` is set. Without the key, the UI reports that AI analysis is not configured. |
+| Multimodal AI | Server-side OpenAI | Live path uses OpenAI vision when `OPENAI_API_KEY` is set. Without the key, the API reports that AI analysis is not configured. |
 | Network registry | Local Telangana data | Network search uses checked-in records, with official source links where available. No Google Maps key is required. |
 | Image storage | Demo | Data URLs stored. Production should use Supabase Storage. |
 
@@ -46,15 +46,15 @@ From another device on the same network, open the `Network` URL printed by `npm 
 Create `.env.local`:
 
 ```
-GEMINI_API_KEY=
+OPENAI_API_KEY=
 SESSION_SECRET= # At least 32 random characters
 SUPABASE_URL=
 SUPABASE_SERVICE_ROLE_KEY=
 ```
 
-Without `GEMINI_API_KEY`, analysis returns a clear configuration error and does not invent AI results.
+Without `OPENAI_API_KEY`, material analysis returns a clear configuration error and does not invent AI results. Set `OPENAI_API_KEY` in `.env.local` for local development and in the deployment environment for production. The image analysis endpoint uses OpenAI's `gpt-4o-mini` model.
 For local development, authentication uses `data/users.json` and a development-only session secret. Production requires a Supabase project: run [`supabase/schema.sql`](./supabase/schema.sql), then set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and a random `SESSION_SECRET` of at least 32 characters in the Vercel project settings. Keep the service-role key server-only; never expose it with a `NEXT_PUBLIC_` prefix.
-After adding `GEMINI_API_KEY`, restart `npm run dev`; `.env.local.example` is only a template and is never loaded by Next.js.
+After adding `OPENAI_API_KEY`, restart `npm run dev`; `.env.local.example` is only a template and is never loaded by Next.js. Keep the key server-only and do not add a `NEXT_PUBLIC_` prefix.
 
 ## Demo script (3 min)
 
